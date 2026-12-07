@@ -116,7 +116,7 @@ router.patch(
       const user = req.targetUser;
       const body = req.body || {};
 
-      const allowedFields = ["email", "fullName", "phone", "status"];
+      const allowedFields = ["fullName", "phone", "status"];
 
       const details = [];
 
