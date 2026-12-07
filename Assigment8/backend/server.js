@@ -5,6 +5,7 @@ const mongoose = require("mongoose");
 const cors = require("cors");
 
 const authRoutes = require("./routes/auth");
+const usersRoutes = require("./routes/users");
 
 const app = express();
 const PORT = process.env.PORT || 3001;
@@ -28,6 +29,7 @@ app.get("/api/v1/health", (req, res) => {
 
 // API xác thực
 app.use("/api/v1", authRoutes);
+app.use("/api/v1/users", usersRoutes);
 
 // Khởi động Backend
 async function startServer() {
