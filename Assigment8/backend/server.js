@@ -9,10 +9,15 @@ const usersRoutes = require("./routes/users");
 const userDetailRoutes = require("./routes/user-detail");
 const userRolesRoutes = require("./routes/user-roles");
 
+const rolesRoutes = require("./routes/roles");
+const permissionsRoutes = require("./routes/permissions");
+
 const app = express();
 const PORT = process.env.PORT || 3001;
 
-app.use(express.json());
+// ==========================================
+// MIDDLEWARE
+// ==========================================
 
 app.use(
   cors({
@@ -25,6 +30,8 @@ app.use(
     exposedHeaders: ["Location"],
   }),
 );
+
+app.use(express.json());
 
 // ==========================================
 // HEALTH CHECK
@@ -39,23 +46,33 @@ app.get("/api/v1/health", (req, res) => {
 });
 
 // ==========================================
-// API ROUTES
+// AUTH API
 // ==========================================
 
-// Đăng nhập và hồ sơ cá nhân
 app.use("/api/v1", authRoutes);
 
-// Gán và gỡ vai trò người dùng
+// ==========================================
+// USERS API
+// ==========================================
+
 app.use("/api/v1/users", userRolesRoutes);
-
-// Chi tiết, cập nhật và xóa người dùng
 app.use("/api/v1/users", userDetailRoutes);
-
-// Danh sách và tạo người dùng
 app.use("/api/v1/users", usersRoutes);
 
 // ==========================================
-// XỬ LÝ API KHÔNG TỒN TẠI
+// ROLES API
+// ==========================================
+
+app.use("/api/v1/roles", rolesRoutes);
+
+// ==========================================
+// PERMISSIONS API
+// ==========================================
+
+app.use("/api/v1/permissions", permissionsRoutes);
+
+// ==========================================
+// API KHONG TON TAI
 // ==========================================
 
 app.use((req, res) => {
@@ -68,15 +85,50 @@ app.use((req, res) => {
 });
 
 // ==========================================
-// XỬ LÝ LỖI
+// ERROR HANDLER
 // ==========================================
 
 app.use((error, req, res, next) => {
+  // JSON sai cu phap
+
   if (error.type === "entity.parse.failed") {
     return res.status(400).json({
       error: {
-        code: "VALIDATION_ERROR",
+        code: "MALFORMED_JSON",
         message: "Dữ liệu JSON không hợp lệ.",
+      },
+    });
+  }
+
+  // Trung du lieu
+
+  if (error.code === 11000) {
+    if (error.keyPattern?.email) {
+      return res.status(409).json({
+        error: {
+          code: "EMAIL_ALREADY_EXISTS",
+          message: "Email đã được sử dụng.",
+        },
+      });
+    }
+
+    if (error.keyPattern?.code) {
+      return res.status(409).json({
+        error: {
+          code: "ROLE_CODE_EXISTS",
+          message: "Mã vai trò đã tồn tại.",
+        },
+      });
+    }
+  }
+
+  // Loi validation
+
+  if (error.name === "ValidationError") {
+    return res.status(400).json({
+      error: {
+        code: "VALIDATION_ERROR",
+        message: "Dữ liệu đầu vào không hợp lệ.",
       },
     });
   }
@@ -92,13 +144,17 @@ app.use((error, req, res, next) => {
 });
 
 // ==========================================
-// KHỞI ĐỘNG SERVER
+// KHOI DONG SERVER
 // ==========================================
 
 async function startServer() {
   try {
     if (!process.env.JWT_SECRET) {
       throw new Error("JWT_SECRET is missing");
+    }
+
+    if (!process.env.MONGO_URI) {
+      throw new Error("MONGO_URI is missing");
     }
 
     await mongoose.connect(process.env.MONGO_URI);
