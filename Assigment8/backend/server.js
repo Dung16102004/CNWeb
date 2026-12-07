@@ -4,6 +4,8 @@ const express = require("express");
 const mongoose = require("mongoose");
 const cors = require("cors");
 
+const authRoutes = require("./routes/auth");
+
 const app = express();
 const PORT = process.env.PORT || 3001;
 
@@ -15,6 +17,7 @@ app.use(
   }),
 );
 
+// API kiểm tra trạng thái Backend
 app.get("/api/v1/health", (req, res) => {
   res.json({
     status: "ok",
@@ -23,6 +26,10 @@ app.get("/api/v1/health", (req, res) => {
   });
 });
 
+// API xác thực
+app.use("/api/v1", authRoutes);
+
+// Khởi động Backend
 async function startServer() {
   try {
     await mongoose.connect(process.env.MONGO_URI);
@@ -34,6 +41,7 @@ async function startServer() {
     });
   } catch (error) {
     console.error("MongoDB connection failed:", error.message);
+
     process.exit(1);
   }
 }
