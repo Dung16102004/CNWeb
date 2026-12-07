@@ -7,6 +7,7 @@ const cors = require("cors");
 const authRoutes = require("./routes/auth");
 const usersRoutes = require("./routes/users");
 const userDetailRoutes = require("./routes/user-detail");
+const userRolesRoutes = require("./routes/user-roles");
 
 const app = express();
 const PORT = process.env.PORT || 3001;
@@ -20,11 +21,15 @@ app.use(
     )
       .split(",")
       .map((origin) => origin.trim()),
+
     exposedHeaders: ["Location"],
   }),
 );
 
-// Kiểm tra trạng thái Backend
+// ==========================================
+// HEALTH CHECK
+// ==========================================
+
 app.get("/api/v1/health", (req, res) => {
   res.json({
     status: "ok",
@@ -33,16 +38,26 @@ app.get("/api/v1/health", (req, res) => {
   });
 });
 
-// API xác thực
+// ==========================================
+// API ROUTES
+// ==========================================
+
+// Đăng nhập và hồ sơ cá nhân
 app.use("/api/v1", authRoutes);
 
-// API chi tiết, cập nhật và xóa người dùng
+// Gán và gỡ vai trò người dùng
+app.use("/api/v1/users", userRolesRoutes);
+
+// Chi tiết, cập nhật và xóa người dùng
 app.use("/api/v1/users", userDetailRoutes);
 
-// API danh sách và tạo người dùng
+// Danh sách và tạo người dùng
 app.use("/api/v1/users", usersRoutes);
 
-// API không tồn tại
+// ==========================================
+// XỬ LÝ API KHÔNG TỒN TẠI
+// ==========================================
+
 app.use((req, res) => {
   return res.status(404).json({
     error: {
@@ -52,7 +67,10 @@ app.use((req, res) => {
   });
 });
 
-// Xử lý lỗi
+// ==========================================
+// XỬ LÝ LỖI
+// ==========================================
+
 app.use((error, req, res, next) => {
   if (error.type === "entity.parse.failed") {
     return res.status(400).json({
@@ -73,7 +91,10 @@ app.use((error, req, res, next) => {
   });
 });
 
-// Khởi động Backend
+// ==========================================
+// KHỞI ĐỘNG SERVER
+// ==========================================
+
 async function startServer() {
   try {
     if (!process.env.JWT_SECRET) {
