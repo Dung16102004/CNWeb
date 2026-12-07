@@ -1,6 +1,6 @@
 "use strict";
 
-const API_BASE_URL = "https://caotiendung.id.vn/api/v1";
+const API_BASE_URL = "https://api.caotiendung.id.vn/api/v1";
 
 const API = {
   getToken() {
